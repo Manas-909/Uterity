@@ -3,7 +3,11 @@ name = "uterity"
 version = "1.0.0"
 
 [project.scripts]
-uterity = "main:main"
+uterity = "uterity.main:main"
+#         │       │    │
+#         │       │    └── function to call
+#         │       └── module (uterity/main.py)
+#         └── package name (uterity/ folder)
 
 [build-system]
 requires = ["setuptools>=64"]

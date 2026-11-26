@@ -1,17 +1,23 @@
 import argparse
 import psutil
 from rich.console import Console
+from .scanner import DirectoryScanner
 
 console = Console()
 
-def sys_stats():
+def sys_stats(args):
     cpu_stats()
     console.print()
     ram_stats()
     console.print()
     disk_stats()
 
-def cpu_stats():
+def cmd_scan(args):
+    scanner = DirectoryScanner(args.path)
+    results = scanner.scan(top=args.top)
+    scanner.display_table(results)
+
+def cpu_stats(args):
     cpu_percent = psutil.cpu_percent(1)
     cores = psutil.cpu_count()
 
@@ -32,7 +38,7 @@ def progress_bar(percent, width):
     return f"[{color}]{'█' * fill}{'░' * nfill}[/{color}] {percent}%"
 
 
-def ram_stats():
+def ram_stats(args):
     ram = psutil.virtual_memory()
 
     console.print(f"[bold green] Total RAM: [/bold green]      {ram.total / (1024**3):.2f} GB")
@@ -41,7 +47,7 @@ def ram_stats():
     console.print()
     console.print(f"[bold green] RAM Usage: [/bold green]      {progress_bar(ram.percent, 20)}")
 
-def disk_stats():
+def disk_stats(args):
     partitions = psutil.disk_partitions()
 
     for part in partitions:
@@ -69,6 +75,21 @@ def build_parser():
     disk_p = subparser.add_parser("disk")
     disk_p.set_defaults(func=disk_stats)
 
+    scan_p = subparser.add_parser("scan", help="Scan directory sizes")
+    scan_p.add_argument(
+        "path",  
+        nargs="?",             
+        default=".",           
+        help="Directory to scan"
+    )
+    scan_p.add_argument(
+        "-t", "--top",         
+        type=int,              
+        default=20,            
+        help="Show top N items"
+    )
+    scan_p.set_defaults(func=cmd_scan)
+
     return parser
 
 def main():
@@ -79,7 +100,7 @@ def main():
         parser.print_help()
         return
 
-    args.func()
+    args.func(args)
 
 if __name__ == "__main__":
     main()
