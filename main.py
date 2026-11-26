@@ -4,10 +4,12 @@ from rich.console import Console
 
 console = Console()
 
-def sys_status():
+def sys_stats():
     cpu_stats()
     console.print()
     ram_stats()
+    console.print()
+    disk_stats()
 
 def cpu_stats():
     cpu_percent = psutil.cpu_percent(1)
@@ -39,6 +41,18 @@ def ram_stats():
     console.print()
     console.print(f"[bold green] RAM Usage: [/bold green]      {progress_bar(ram.percent, 20)}")
 
+def disk_stats():
+    partitions = psutil.disk_partitions()
+
+    for part in partitions:
+        usage = psutil.disk_usage(part.mountpoint)
+
+        console.print(f"[bold magenta] Drive: [/bold magenta]  [bold]{part.mountpoint} [/bold]")
+        console.print(f" {usage.used / (1024**3):.2f} GB used")
+        console.print(f" {usage.total / (1024**3):.2f} GB total")
+        console.print(f" {progress_bar(usage.percent, 30)}")
+        console.print()
+
 def build_parser():
     parser = argparse.ArgumentParser("uterity")
     subparser = parser.add_subparsers(dest="command")
@@ -50,7 +64,10 @@ def build_parser():
     ram_p.set_defaults(func=ram_stats)
 
     sys_p = subparser.add_parser("sys")
-    sys_p.set_defaults(func=sys_status)
+    sys_p.set_defaults(func=sys_stats)
+
+    disk_p = subparser.add_parser("disk")
+    disk_p.set_defaults(func=disk_stats)
 
     return parser
 
