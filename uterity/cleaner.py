@@ -1,5 +1,6 @@
 import os
 import shutil
+import stat
 from pathlib import Path
 
 from rich import box
@@ -18,6 +19,10 @@ def temp_dir():
         return [os.path.expandvars(r"%TEMP%")]
     else:
         return ["/tmp"]
+
+def force_remove(func, path, exc_info):
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
 
 class SystemCleaner:
     def __init__(self, not_del, custom_path=None):
@@ -89,17 +94,24 @@ class SystemCleaner:
 
             if self.not_del:
                 console.print(f"[dim]would delete: [/dim] {path} {(item['size'] / 1024**3):.2f} GB")
-
-            else:
-                if path.is_file():
-                    path.unlink()
-                elif path.is_dir():
-                    shutil.rmtree(path)
-
                 self.clean_size += item["size"]
                 self.clean_count += item["file_count"]
-                console.print(f"[green]Deleted: [/green]{path}")
+
+            else:
+                try:
+                    if path.is_file():
+                        os.chmod(path, stat.S_IWRITE)
+                        path.unlink()
+                    elif path.is_dir():
+                        shutil.rmtree(path, onexc=force_remove)
+
+                    self.clean_size += item["size"]
+                    self.clean_count += item["file_count"]
+                    console.print(f"[green]Deleted: [/green]{path}")
+
+                except (PermissionError, OSError) as e:
+                    console.print(f"[red]Failed:[/red] {path} — {e}")
+
                 console.print()
                 console.print(f"[green]Freed: {(self.clean_size / 1024**3):.2f} GB {self.clean_count} files [/green]")
 
-        
