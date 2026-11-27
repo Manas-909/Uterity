@@ -97,7 +97,7 @@ class DirectoryScanner:
                 str(i),                          
                 icon,
                 item["name"],
-                f"{item["size"] / 1024**3} GB",
+                f"{(item["size"] / 1024**3):.2f} GB",
                 bar,
             )
 

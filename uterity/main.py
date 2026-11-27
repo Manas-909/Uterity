@@ -2,15 +2,31 @@ import argparse
 import psutil
 from rich.console import Console
 from .scanner import DirectoryScanner
+from .cleaner import SystemCleaner
 
 console = Console()
 
 def sys_stats(args):
-    cpu_stats()
+    cpu_stats(args)
     console.print()
-    ram_stats()
+    ram_stats(args)
     console.print()
-    disk_stats()
+    disk_stats(args)
+
+def clean_sys(args):
+    cleaner = SystemCleaner(not_del=not args.free, custom_path=args.path)
+
+    targets = cleaner.scan()
+
+    if not targets:
+        console.print(f"[green]Nothing here [/green]")
+        return
+
+    cleaner.show(targets)
+    if args.free:
+        cleaner.clean(targets)
+    else:
+        console.print("[dim]Use --free to clean this directory [/dim]")
 
 def cmd_scan(args):
     scanner = DirectoryScanner(args.path)
@@ -89,6 +105,12 @@ def build_parser():
         help="Show top N items"
     )
     scan_p.set_defaults(func=cmd_scan)
+
+    clean_p = subparser.add_parser("clean")
+
+    clean_p.add_argument("path", nargs="?", default=None,)
+    clean_p.add_argument("--free", action="store_true")
+    clean_p.set_defaults(func=clean_sys)
 
     return parser
 
