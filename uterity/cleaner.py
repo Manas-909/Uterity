@@ -7,6 +7,7 @@ from rich import box
 from rich.console import Console
 from rich.table import Table
 from rich.prompt import Confirm
+from rich.markup import escape
 
 console = Console()
 
@@ -25,39 +26,91 @@ def force_remove(func, path, exc_info):
     func(path)
 
 class SystemCleaner:
-    def __init__(self, not_del, custom_path=None):
-        self.not_del = not_del
+    def __init__(self, custom_path=None,free_mode=False):
         self.clean_size = 0
         self.clean_count = 0
         self.custom_path = custom_path
+        self.free_mode = free_mode
 
     def scan(self):
         targets = []
 
-        if self.custom_path:
-            paths = [self.custom_path]
-        else:
-            paths = temp_dir()
+        if self.free_mode and self.custom_path:
+            p = Path(self.custom_path)
 
-        for dirs in paths:
-            p = Path(dirs)
-            size = 0
-            count = 0
             if not p.exists():
-                continue
+                console.print(f"[red]Not found: {p}[/red]")
+                return targets
 
-            if p.is_file():
-                size = p.stat().st_size
-                count = 1
-            elif p.is_dir():
-                for root, dirs, files in os.walk(p):
-                    for f in files:
-                        f_path = os.path.join(root, f)
-                        size += os.path.getsize(f_path)
-                        count += 1
+            if not p.is_dir():
+                console.print(f"[red]Not a folder: {p}[/red]")
+                return targets
 
-            if size > 0:
-                targets.append({"path": p, "size": size, "file_count": count,})
+            for entry in os.scandir(p):
+                item_path = Path(entry.path) 
+                size = 0
+                count = 0
+
+                try:
+                    if entry.is_file(follow_symlinks=False):
+                        size = entry.stat(follow_symlinks=False).st_size
+                        count = 1
+                    elif entry.is_dir(follow_symlinks=False):
+                        for root, dirs, files in os.walk(item_path):
+                            for f in files:
+                                try:
+                                    size += os.path.getsize(
+                                        os.path.join(root, f)
+                                    )
+                                    count += 1
+                                except OSError:
+                                    continue
+
+                    if size > 0:
+                        targets.append({
+                            "path": item_path,
+                            "size": size,
+                            "file_count": count,
+                            "type": "dir" if entry.is_dir() else "file",
+                        })
+
+                except OSError:
+                    continue
+
+        else:
+            if self.custom_path:
+                paths = [self.custom_path]
+            else:
+                paths = temp_dir()
+
+            for dirs in paths:
+                p = Path(dirs)
+                size = 0
+                count = 0
+
+                if not p.exists():
+                    continue
+
+                if p.is_file():
+                    size = p.stat().st_size
+                    count = 1
+                elif p.is_dir():
+                    for root, dirs, files in os.walk(p):
+                        for f in files:
+                            f_path = os.path.join(root, f)
+                            try:
+                                size += os.path.getsize(f_path)
+                                count += 1
+                            except OSError:
+                                continue
+
+                if size > 0:
+                    targets.append({
+                        "path": p,
+                        "size": size,
+                        "file_count": count,
+                        "type": "dir" if p.is_dir() else "file",
+                    })
 
         targets.sort(key=lambda x: x["size"], reverse=True)
         return targets
@@ -65,14 +118,16 @@ class SystemCleaner:
     def show(self, targets):
         table = Table(title="Cleanable items", box=box.ROUNDED, show_lines=True)
         table.add_column("#", width=4)
-        table.add_column("Location", style="white")
+        table.add_column("Type", width=5)
+        table.add_column("Location", style="white", min_width=30)
         table.add_column("Size", style="green", width=12)
         table.add_column("Files", width=8)
 
         total_size = 0
         for i, item in enumerate(targets, 1):
             total_size += item["size"]
-            table.add_row(str(i), str(item["path"]), f"{(item['size'] / 1024**3):.2f} GB", str(item["file_count"]),)
+            icon = "📁" if item.get("type") == "dir" else "📄" 
+            table.add_row(str(i), icon, str(item["path"]), f"{(item['size'] / 1024**3):.2f} GB", str(item["file_count"]),)
 
         console.print(table)
         console.print()
@@ -82,36 +137,27 @@ class SystemCleaner:
     def clean(self, targets):
         total = sum(t["size"] for t in targets)
 
-        if self.not_del:
-            console.print(f"[yellow]Cleaning would free {(total / 1024**3):.2f} GB [/yellow]")
-        else:
-            if not Confirm.ask(f"[red]Delete {(total / 1024**3):.2f} GB [/red]"):
-                console.print("Cancelled")
-                return
+        if not Confirm.ask(f"[red]Delete {total / (1024**3):.2f} GB?[/red]"):
+            console.print("[dim]Cancelled[/dim]")
+            return
 
         for item in targets:
             path = item["path"]
 
-            if self.not_del:
-                console.print(f"[dim]would delete: [/dim] {path} {(item['size'] / 1024**3):.2f} GB")
+            try:
+                if path.is_file():
+                    os.chmod(path, stat.S_IWRITE)
+                    path.unlink()
+                elif path.is_dir():
+                    shutil.rmtree(path, onexc=force_remove)
+
                 self.clean_size += item["size"]
                 self.clean_count += item["file_count"]
+                console.print(f"[green]Deleted:[/green] {escape(str(path))}")
 
-            else:
-                try:
-                    if path.is_file():
-                        os.chmod(path, stat.S_IWRITE)
-                        path.unlink()
-                    elif path.is_dir():
-                        shutil.rmtree(path, onexc=force_remove)
+            except (PermissionError, OSError) as e:
+                console.print(f"[red]Failed:[/red] {path} — {e}")
 
-                    self.clean_size += item["size"]
-                    self.clean_count += item["file_count"]
-                    console.print(f"[green]Deleted: [/green]{path}")
-
-                except (PermissionError, OSError) as e:
-                    console.print(f"[red]Failed:[/red] {path} — {e}")
-
-                console.print()
-                console.print(f"[green]Freed: {(self.clean_size / 1024**3):.2f} GB {self.clean_count} files [/green]")
-
+        console.print()
+        console.print(f"[green]Freed: {(self.clean_size / 1024**3):.2f} GB "
+                      f"{self.clean_count} files [/green]")

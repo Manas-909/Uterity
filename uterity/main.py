@@ -3,13 +3,10 @@ import psutil
 from rich.console import Console
 from .scanner import DirectoryScanner
 from .cleaner import SystemCleaner
-from rich.panel import Panel
-from rich.align import Align
 
 console = Console()
 
 ascii_art = r"""
-
 ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 ░░░ * ░░░░░░ * ░░░░  ░░░░  ░░        ░░        ░░       ░░░        ░░        ░░  ░░░░  ░
 ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  ▒▒▒▒  ▒▒▒▒▒  ▒▒▒▒▒  ▒▒▒▒▒▒▒▒  ▒▒▒▒  ▒▒▒▒▒  ▒▒▒▒▒▒▒▒  ▒▒▒▒▒▒  ▒▒  ▒▒
@@ -32,7 +29,12 @@ def sys_stats(args):
     disk_stats(args)
 
 def clean_sys(args):
-    cleaner = SystemCleaner(not_del=not args.free, custom_path=args.path)
+    if args.free and not args.path:
+        console.print("[red]--free requires a path[/red]")
+        console.print('[dim]Example: uterity clean "F:\\test" --free[/dim]')
+        return
+
+    cleaner = SystemCleaner(custom_path=args.path, free_mode=args.free)
 
     targets = cleaner.scan()
 
@@ -41,10 +43,7 @@ def clean_sys(args):
         return
 
     cleaner.show(targets)
-    if args.free:
-        cleaner.clean(targets)
-    else:
-        console.print("[dim]Use --free to clean this directory [/dim]")
+    cleaner.clean(targets)
 
 def cmd_scan(args):
     scanner = DirectoryScanner(args.path)
