@@ -3,10 +3,28 @@ import psutil
 from rich.console import Console
 from .scanner import DirectoryScanner
 from .cleaner import SystemCleaner
+from rich.panel import Panel
+from rich.align import Align
 
 console = Console()
 
+ascii_art = r"""
+
+░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+░░░ * ░░░░░░ * ░░░░  ░░░░  ░░        ░░        ░░       ░░░        ░░        ░░  ░░░░  ░
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  ▒▒▒▒  ▒▒▒▒▒  ▒▒▒▒▒  ▒▒▒▒▒▒▒▒  ▒▒▒▒  ▒▒▒▒▒  ▒▒▒▒▒▒▒▒  ▒▒▒▒▒▒  ▒▒  ▒▒
+▓   ▓▓▓▓▓▓▓▓▓▓   ▓▓  ▓▓▓▓  ▓▓▓▓▓  ▓▓▓▓▓      ▓▓▓▓       ▓▓▓▓▓▓  ▓▓▓▓▓▓▓▓  ▓▓▓▓▓▓▓    ▓▓▓
+███   ██████   ████  ████  █████  █████  ████████  ███  ██████  ████████  ████████  ████
+█████        ███████      ██████  █████        ██  ████  ██        █████  ████████  ████
+████████████████████████████████████████████████████████████████████████████████████████                                                                 
+"""
+
+def show_art():
+    console.print(f"[bold cyan]{ascii_art} [/bold cyan]")
+    console.print()
+
 def sys_stats(args):
+    show_art()
     cpu_stats(args)
     console.print()
     ram_stats(args)
@@ -119,6 +137,7 @@ def main():
     args = parser.parse_args()
 
     if not args.command:
+        show_art()
         parser.print_help()
         return
 
