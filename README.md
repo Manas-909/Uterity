@@ -16,12 +16,12 @@ clean your system of temporary and unwanted files. V1 supports Windows only, I'l
 ---
 
 # Commands
-```uterity ram``` Total, Used and Available RAM Usage
-```uterity cpu``` CPU Utilization and Cores
-```uterity disk``` Disk Usage and available space
-```uterity sys``` It gets you all above stats in one go
-```uterity clean``` deletes temp folder on the system and ```uterity clean --free``` deletes all temp files inside temp folder
-```uterity clean <path>``` deletes that directory and ```uterity clean <path> --free``` deletes all files inside that directory
+1. ```uterity ram``` Total, Used and Available RAM Usage
+2. ```uterity cpu``` CPU Utilization and Cores
+3. ```uterity disk``` Disk Usage and available space
+4. ```uterity sys``` It gets you all above stats in one go
+5. ```uterity clean``` deletes temp folder on the system and ```uterity clean --free``` deletes all temp files inside temp folder
+6. ```uterity clean <path>``` deletes that directory and ```uterity clean <path> --free``` deletes all files inside that directory
 
 ---
 
