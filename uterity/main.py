@@ -96,16 +96,16 @@ def build_parser():
     parser = argparse.ArgumentParser("uterity")
     subparser = parser.add_subparsers(dest="command")
 
-    cpu_p = subparser.add_parser("cpu")
+    cpu_p = subparser.add_parser("cpu", help="CPU Utilization and Cores")
     cpu_p.set_defaults(func=cpu_stats)
 
-    ram_p = subparser.add_parser("ram")
+    ram_p = subparser.add_parser("ram", help="Total, Used and Available RAM Usage")
     ram_p.set_defaults(func=ram_stats)
 
-    sys_p = subparser.add_parser("sys")
+    sys_p = subparser.add_parser("sys", help="It gets you all stats in one go")
     sys_p.set_defaults(func=sys_stats)
 
-    disk_p = subparser.add_parser("disk")
+    disk_p = subparser.add_parser("disk", help="Disk Usage and available space")
     disk_p.set_defaults(func=disk_stats)
 
     scan_p = subparser.add_parser("scan", help="Scan directory sizes")

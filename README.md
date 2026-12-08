@@ -27,7 +27,7 @@ clean your system of temporary and unwanted files. V1 supports Windows only, I'l
 
 # AI Declaration
 Yes, AI was used in this project mostly for debugging in the beginning but later in the project AI was used to figure out some functions
-i can't seem to figure out after going through it for a long time, however i checked everyline of the code and edited it to my 
+i can't seem to figure out after going through it for a long time, however i checked every line of the code and edited it to my 
 according to my liking, also some concepts were learned with the help from web and ai. For the reviewing process to become easier
 i have stated in every commit message if i took help from an AI.
 
