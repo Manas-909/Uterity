@@ -20,8 +20,9 @@ clean your system of temporary and unwanted files. V1 supports Windows only, I'l
 2. ```uterity cpu``` CPU Utilization and Cores
 3. ```uterity disk``` Disk Usage and available space
 4. ```uterity sys``` It gets you all above stats in one go
-5. ```uterity clean``` deletes temp folder on the system and ```uterity clean --free``` deletes all temp files inside temp folder
+5. ```uterity clean``` deletes temp folder on the system
 6. ```uterity clean <path>``` deletes that directory and ```uterity clean <path> --free``` deletes all files inside that directory
+7. ```uterity scan <path>``` scans the given directory for files and files size.
 
 ---
 
