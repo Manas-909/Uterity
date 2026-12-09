@@ -17,12 +17,29 @@ def temp_dir():
     system = platform.system()
 
     if system == "Windows":
-        return [os.path.expandvars(r"%TEMP%")]
+        return [
+            os.path.expandvars(r"%TEMP%"),
+            os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\Windows\INetCache"),
+            os.path.expandvars(r"%WINDIR%\Temp"),
+        ]
+    elif system == "Linux":
+        return [
+            "/tmp",                              
+            "/var/tmp",                          
+            os.path.expanduser("~/.cache"),      
+            os.path.expanduser("~/.local/share/Trash"),  
+        ]
+
     else:
-        return ["/tmp"]
+        return [
+            "/tmp",
+            "/var/tmp",
+            os.path.expanduser("~/Library/Caches"),
+            os.path.expanduser("~/.Trash"),
+        ]
 
 def force_remove(func, path, exc_info):
-    os.chmod(path, stat.S_IWRITE)
+    os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
     func(path)
 
 class SystemCleaner:

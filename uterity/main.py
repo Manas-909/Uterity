@@ -1,4 +1,5 @@
 import argparse
+import platform
 import psutil
 from rich.console import Console
 from .scanner import DirectoryScanner
@@ -31,7 +32,11 @@ def sys_stats(args):
 def clean_sys(args):
     if args.free and not args.path:
         console.print("[red]--free requires a path[/red]")
-        console.print('[dim]Example: uterity clean "F:\\test" --free[/dim]')
+
+        if platform.system() == 'Windows':
+            console.print('[dim]Example: uterity clean "F:\\test" --free[/dim]')
+        else:
+            console.print('[dim]Example: uterity clean ~Downloads --free[/dim]')
         return
 
     cleaner = SystemCleaner(custom_path=args.path, free_mode=args.free)
@@ -68,7 +73,7 @@ def progress_bar(percent, width):
     else :
         color = "red"
 
-    return f"[{color}]{'█' * fill}{'░' * nfill}[/{color}] {percent}%"
+    return f"[{color}]{'█' * fill}{'░' * nfill}[/{color}] {percent:.1f}%"
 
 
 def ram_stats(args):
@@ -81,10 +86,14 @@ def ram_stats(args):
     console.print(f"[bold green] RAM Usage: [/bold green]      {progress_bar(ram.percent, 20)}")
 
 def disk_stats(args):
-    partitions = psutil.disk_partitions()
+    partitions = psutil.disk_partitions(all=False)
 
     for part in partitions:
-        usage = psutil.disk_usage(part.mountpoint)
+        try:
+            usage = psutil.disk_usage(part.mountpoint)
+        except (PermissionError, OSError):
+            console.print(f"[dim]{part.mountpoint}: Access denied[/dim]")
+            continue
 
         console.print(f"[bold magenta] Drive: [/bold magenta]  [bold]{part.mountpoint} [/bold]")
         console.print(f" {usage.used / (1024**3):.2f} GB used")
